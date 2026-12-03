@@ -18,10 +18,14 @@
     .vin { font-size: 11px; color: #64748b; margin-top: 8px; font-family: monospace; }
     .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin: 8px 20px 10px; }
     .items { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
-    .item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
-    .item-label { font-size: 13px; font-weight: 700; color: #475569; }
-    .item-val { font-size: 15px; font-weight: 900; color: #0f172a; text-align: right; }
-    .item-sub { font-size: 11px; font-weight: 600; color: #2563eb; margin-top: 2px; }
+    .item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .item-left { flex: 1; }
+    .item-label { font-size: 14px; font-weight: 800; color: #0f172a; }
+    .item-done { font-size: 12px; color: #64748b; margin-top: 4px; }
+    .item-right { text-align: right; }
+    .item-next-tag { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #2563eb; letter-spacing: 0.04em; }
+    .item-val { font-size: 15px; font-weight: 900; color: #0f172a; margin-top: 1px; }
+    .item-sub { font-size: 12px; font-weight: 700; color: #2563eb; margin-top: 2px; }
     .actions { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
     .btn-call { display: block; width: 100%; background: #16a34a; color: #ffffff; text-decoration: none; text-align: center; padding: 16px; border-radius: 18px; font-weight: 900; font-size: 16px; box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25); }
     .btn-map { display: block; width: 100%; background: #eff6ff; color: #1d4ed8; text-decoration: none; text-align: center; padding: 13px; border-radius: 16px; font-weight: 800; font-size: 14px; }
@@ -69,6 +73,10 @@
       return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : d;
     }
 
+    function fmtKm(k) {
+      return k ? `${Number(k).toLocaleString('cs-CZ')} km` : '';
+    }
+
     const data = decodeData();
     if (!data) {
       document.getElementById('intervalsList').innerHTML = '<div class="empty">Naskenujte prosím platný QR štítek z vašeho vozidla.</div>';
@@ -82,31 +90,67 @@
       const list = document.getElementById('intervalsList');
       const rows = [];
 
-      if (data.od || data.ok) {
+      if (data.old || data.od || data.olk || data.ok) {
+        const doneParts = [];
+        if (data.old) doneParts.push(fmtDate(data.old));
+        if (data.olk) doneParts.push(fmtKm(data.olk));
         rows.push({
-          label: 'Příští výměna oleje',
+          label: 'Motorový olej a filtry',
+          done: doneParts.length ? `Provedeno: ${doneParts.join(' • ')}` : '',
+          nextTag: 'Příští výměna',
           val: data.od ? fmtDate(data.od) : '',
-          sub: data.ok ? `nebo při ${Number(data.ok).toLocaleString('cs-CZ')} km` : ''
+          sub: data.ok ? `při ${fmtKm(data.ok)}` : ''
         });
       }
+
       if (data.tk) {
-        rows.push({ label: 'Platnost STK / Emise', val: fmtDate(data.tk), sub: '' });
+        rows.push({
+          label: 'Platnost STK / Emise',
+          done: '',
+          nextTag: 'Platí do',
+          val: fmtDate(data.tk),
+          sub: ''
+        });
       }
-      if (data.tb || data.tbk) {
+
+      if (data.tbd || data.tb || data.tbk) {
         rows.push({
           label: 'Rozvody motoru',
+          done: data.tbd ? `Provedeno: ${fmtDate(data.tbd)}` : '',
+          nextTag: 'Příští výměna',
           val: data.tb ? fmtDate(data.tb) : '',
-          sub: data.tbk ? `interval ${Number(data.tbk).toLocaleString('cs-CZ')} km` : ''
+          sub: data.tbk ? `při ${fmtKm(data.tbk)}` : ''
         });
       }
-      if (data.br) {
-        rows.push({ label: 'Brzdová kapalina', val: fmtDate(data.br), sub: '' });
+
+      if (data.brd || data.br) {
+        rows.push({
+          label: 'Brzdová kapalina',
+          done: data.brd ? `Provedeno: ${fmtDate(data.brd)}` : '',
+          nextTag: 'Příští výměna',
+          val: data.br ? fmtDate(data.br) : '',
+          sub: ''
+        });
       }
-      if (data.ac) {
-        rows.push({ label: 'Servis klimatizace', val: fmtDate(data.ac), sub: '' });
+
+      if (data.acd || data.ac) {
+        rows.push({
+          label: 'Servis klimatizace',
+          done: data.acd ? `Provedeno: ${fmtDate(data.acd)}` : '',
+          nextTag: 'Příští servis',
+          val: data.ac ? fmtDate(data.ac) : '',
+          sub: ''
+        });
       }
+
       if (data.ns) {
-        rows.push({ label: 'Příští servisní prohlídka', val: fmtDate(data.ns), sub: '' });
+        rows.push({
+          label: 'Servisní prohlídka',
+          done: '',
+          nextTag: 'Příští termín',
+          val: fmtDate(data.ns),
+          sub: ''
+        });
       }
 
       if (rows.length === 0) {
@@ -116,8 +160,12 @@
           const div = document.createElement('div');
           div.className = 'item';
           div.innerHTML = `
-            <div class="item-label">${r.label}</div>
-            <div>
+            <div class="item-left">
+              <div class="item-label">${r.label}</div>
+              ${r.done ? `<div class="item-done">${r.done}</div>` : ''}
+            </div>
+            <div class="item-right">
+              ${(r.val || r.sub) ? `<div class="item-next-tag">${r.nextTag}</div>` : ''}
               ${r.val ? `<div class="item-val">${r.val}</div>` : ''}
               ${r.sub ? `<div class="item-sub">${r.sub}</div>` : ''}
             </div>
