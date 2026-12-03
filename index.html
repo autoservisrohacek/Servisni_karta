@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Servisní karta vozidla</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f1f5f9; color: #0f172a; padding: 16px; display: flex; justify-content: center; }
+    .card { width: 100%; max-width: 440px; background: #ffffff; border-radius: 28px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); overflow: hidden; border: 1px solid #e2e8f0; }
+    .header { background: #0f172a; color: #ffffff; padding: 24px 20px; text-align: center; }
+    .badge { display: inline-block; background: #2563eb; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 12px; border-radius: 999px; margin-bottom: 10px; }
+    .shop-name { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
+    .shop-sub { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .car-box { background: #f8fafc; margin: 16px; padding: 16px; border-radius: 20px; border: 1px solid #e2e8f0; text-align: center; }
+    .car-title { font-size: 18px; font-weight: 800; color: #0f172a; }
+    .spz { display: inline-block; margin-top: 8px; background: #ffffff; border: 2px solid #0f172a; border-radius: 8px; padding: 4px 14px; font-weight: 900; font-size: 16px; letter-spacing: 0.1em; }
+    .vin { font-size: 11px; color: #64748b; margin-top: 8px; font-family: monospace; }
+    .section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin: 8px 20px 10px; }
+    .items { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+    .item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+    .item-label { font-size: 13px; font-weight: 700; color: #475569; }
+    .item-val { font-size: 15px; font-weight: 900; color: #0f172a; text-align: right; }
+    .item-sub { font-size: 11px; font-weight: 600; color: #2563eb; margin-top: 2px; }
+    .actions { padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+    .btn-call { display: block; width: 100%; background: #16a34a; color: #ffffff; text-decoration: none; text-align: center; padding: 16px; border-radius: 18px; font-weight: 900; font-size: 16px; box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25); }
+    .btn-map { display: block; width: 100%; background: #eff6ff; color: #1d4ed8; text-decoration: none; text-align: center; padding: 13px; border-radius: 16px; font-weight: 800; font-size: 14px; }
+    .footer { text-align: center; font-size: 11px; color: #94a3b8; padding-bottom: 18px; }
+    .empty { text-align: center; padding: 24px 16px; color: #64748b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card" id="app">
+    <div class="header">
+      <div class="badge">Elektronická servisní karta</div>
+      <div class="shop-name" id="shopName">Autoservis Roháček</div>
+      <div class="shop-sub" id="shopAddress"></div>
+    </div>
+    <div class="car-box">
+      <div class="car-title" id="carTitle">Vozidlo</div>
+      <div class="spz" id="carSpz">---</div>
+      <div class="vin" id="carVin"></div>
+    </div>
+    <div class="section-title">Servisní intervaly a termíny</div>
+    <div class="items" id="intervalsList"></div>
+    <div class="actions" id="actionsBox"></div>
+    <div class="footer" id="updatedInfo"></div>
+  </div>
+
+  <script>
+    function decodeData() {
+      try {
+        const hash = window.location.hash;
+        const match = hash.match(/d=([^&]+)/);
+        if (!match) return null;
+        const base64 = decodeURIComponent(match[1]).replace(/-/g, '+').replace(/_/g, '/');
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function fmtDate(d) {
+      if (!d) return '';
+      const parts = d.split('-');
+      return parts.length === 3 ? `${parts[2]}.${parts[1]}.${parts[0]}` : d;
+    }
+
+    const data = decodeData();
+    if (!data) {
+      document.getElementById('intervalsList').innerHTML = '<div class="empty">Naskenujte prosím platný QR štítek z vašeho vozidla.</div>';
+    } else {
+      if (data.s) document.getElementById('shopName').textContent = data.s;
+      if (data.a) document.getElementById('shopAddress').textContent = data.a;
+      document.getElementById('carTitle').textContent = data.v || 'Vozidlo';
+      document.getElementById('carSpz').textContent = data.p || 'BEZ SPZ';
+      if (data.n) document.getElementById('carVin').textContent = 'VIN: ' + data.n;
+
+      const list = document.getElementById('intervalsList');
+      const rows = [];
+
+      if (data.od || data.ok) {
+        rows.push({
+          label: 'Příští výměna oleje',
+          val: data.od ? fmtDate(data.od) : '',
+          sub: data.ok ? `nebo při ${Number(data.ok).toLocaleString('cs-CZ')} km` : ''
+        });
+      }
+      if (data.tk) {
+        rows.push({ label: 'Platnost STK / Emise', val: fmtDate(data.tk), sub: '' });
+      }
+      if (data.tb || data.tbk) {
+        rows.push({
+          label: 'Rozvody motoru',
+          val: data.tb ? fmtDate(data.tb) : '',
+          sub: data.tbk ? `interval ${Number(data.tbk).toLocaleString('cs-CZ')} km` : ''
+        });
+      }
+      if (data.br) {
+        rows.push({ label: 'Brzdová kapalina', val: fmtDate(data.br), sub: '' });
+      }
+      if (data.ac) {
+        rows.push({ label: 'Servis klimatizace', val: fmtDate(data.ac), sub: '' });
+      }
+      if (data.ns) {
+        rows.push({ label: 'Příští servisní prohlídka', val: fmtDate(data.ns), sub: '' });
+      }
+
+      if (rows.length === 0) {
+        list.innerHTML = '<div class="empty">Žádné nadcházející termíny nejsou evidovány.</div>';
+      } else {
+        rows.forEach(r => {
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <div class="item-label">${r.label}</div>
+            <div>
+              ${r.val ? `<div class="item-val">${r.val}</div>` : ''}
+              ${r.sub ? `<div class="item-sub">${r.sub}</div>` : ''}
+            </div>
+          `;
+          list.appendChild(div);
+        });
+      }
+
+      const actions = document.getElementById('actionsBox');
+      if (data.t) {
+        const cleanTel = data.t.replace(/\s+/g, '');
+        actions.innerHTML += `<a class="btn-call" href="tel:${cleanTel}">📞 Objednat se / Zavolat (${data.t})</a>`;
+      }
+      if (data.a) {
+        actions.innerHTML += `<a class="btn-map" target="_blank" href="https://google.com{encodeURIComponent((data.s || '') + ' ' + data.a)}">📍 Navigovat do servisu</a>`;
+      }
+      if (data.u) {
+        document.getElementById('updatedInfo').textContent = `Aktualizováno: ${data.u}`;
+      }
+    }
+  </script>
+</body>
+</html>
