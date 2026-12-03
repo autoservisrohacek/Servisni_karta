@@ -131,7 +131,7 @@
         const cleanTel = data.t.replace(/\s+/g, '');
         actions.innerHTML += `<a class="btn-call" href="tel:${cleanTel}">📞 Objednat se / Zavolat (${data.t})</a>`;
       }
-      if (data.a) {
+            if (data.a) {
         actions.innerHTML += `<a class="btn-map" target="_blank" href="https://google.com{encodeURIComponent((data.s || '') + ' ' + data.a)}">📍 Navigovat do servisu</a>`;
       }
       if (data.u) {
