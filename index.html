@@ -114,12 +114,28 @@
       }
 
       if (data.tbd || data.tb || data.tbk) {
+        const doneParts = [];
+        if (data.tbd) doneParts.push(fmtDate(data.tbd));
+        if (data.tbdk) doneParts.push(fmtKm(data.tbdk));
         rows.push({
           label: 'Rozvody motoru',
-          done: data.tbd ? `Provedeno: ${fmtDate(data.tbd)}` : '',
+          done: doneParts.length ? `Provedeno: ${doneParts.join(' • ')}` : '',
           nextTag: 'Příští výměna',
           val: data.tb ? fmtDate(data.tb) : '',
           sub: data.tbk ? `při ${fmtKm(data.tbk)}` : ''
+        });
+      }
+
+      if (data.gbd || data.gb || data.gbdk || data.gbk) {
+        const doneParts = [];
+        if (data.gbd) doneParts.push(fmtDate(data.gbd));
+        if (data.gbdk) doneParts.push(fmtKm(data.gbdk));
+        rows.push({
+          label: 'Olej v převodovce',
+          done: doneParts.length ? `Provedeno: ${doneParts.join(' • ')}` : '',
+          nextTag: 'Příští výměna',
+          val: data.gb ? fmtDate(data.gb) : '',
+          sub: data.gbk ? `při ${fmtKm(data.gbk)}` : ''
         });
       }
 
@@ -129,6 +145,16 @@
           done: data.brd ? `Provedeno: ${fmtDate(data.brd)}` : '',
           nextTag: 'Příští výměna',
           val: data.br ? fmtDate(data.br) : '',
+          sub: ''
+        });
+      }
+
+      if (data.cld || data.cl) {
+        rows.push({
+          label: 'Chladicí kapalina',
+          done: data.cld ? `Provedeno: ${fmtDate(data.cld)}` : '',
+          nextTag: 'Příští výměna',
+          val: data.cl ? fmtDate(data.cl) : '',
           sub: ''
         });
       }
