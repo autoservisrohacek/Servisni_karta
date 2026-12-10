@@ -1,4 +1,3 @@
-yaml
 name: Keep Supabase Active
 on:
   schedule:
